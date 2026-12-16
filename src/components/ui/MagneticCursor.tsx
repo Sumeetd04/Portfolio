@@ -91,6 +91,9 @@ export function MagneticCursor({
 
   useEffect(() => {
     if (!enabled) return;
+    if (typeof window !== "undefined" && !window.matchMedia("(pointer: fine)").matches) {
+      return;
+    }
 
     window.addEventListener("mousemove", handleMouseMove);
     window.addEventListener("mousedown", handleMouseDown);
@@ -98,55 +101,50 @@ export function MagneticCursor({
     document.addEventListener("mouseenter", handleMouseEnter);
     document.addEventListener("mouseleave", handleMouseLeave);
 
-    const magneticElements = document.querySelectorAll<HTMLElement>(
-      '[data-magnetic], a, button, [role="button"], .btn, .card, input, textarea, select'
-    );
-    magneticElementsRef.current = Array.from(magneticElements);
+    let lastMagneticTarget: HTMLElement | null = null;
+    let lastHoverState = false;
 
     const handleMagneticMove = (e: MouseEvent) => {
-      if (!enabled) return;
+      const target = e.target as HTMLElement | null;
+      const interactive = target?.closest<HTMLElement>(
+        '[data-magnetic], a, button, [role="button"], .btn'
+      ) ?? null;
 
-      magneticElementsRef.current.forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        const centerX = rect.left + rect.width / 2;
-        const centerY = rect.top + rect.height / 2;
-        const distanceX = e.clientX - centerX;
-        const distanceY = e.clientY - centerY;
-        const distance = Math.hypot(distanceX, distanceY);
-        const radius = 80;
+      if (lastMagneticTarget && lastMagneticTarget !== interactive) {
+        lastMagneticTarget.style.transform = "";
+        lastMagneticTarget.style.transition = "transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)";
+      }
 
-        if (distance < radius) {
-          const strength = (1 - distance / radius) * 0.15;
-          const moveX = distanceX * strength;
-          const moveY = distanceY * strength;
-
-          el.style.transform = `translate(${moveX}px, ${moveY}px)`;
-          el.style.transition = "transform 0.15s cubic-bezier(0.4, 0, 0.2, 1)";
-
-          if (cursorInnerRef.current) {
-            animate(cursorInnerRef.current, { scale: 1.5 }, { duration: 0.2, ease: "easeOut" });
-          }
+      if (interactive) {
+        if (interactive.hasAttribute("data-magnetic")) {
+          const rect = interactive.getBoundingClientRect();
+          const moveX = (e.clientX - (rect.left + rect.width / 2)) * 0.15;
+          const moveY = (e.clientY - (rect.top + rect.height / 2)) * 0.15;
+          interactive.style.transform = `translate(${moveX}px, ${moveY}px)`;
+          interactive.style.transition = "transform 0.15s cubic-bezier(0.4, 0, 0.2, 1)";
+        }
+        lastMagneticTarget = interactive;
+        if (!lastHoverState) {
+          lastHoverState = true;
+          setIsHovering(true);
           setCursorStyle((prev) => ({
             ...prev,
             borderColor: "rgba(0, 245, 212, 1)",
             backgroundColor: "rgba(0, 245, 212, 0.2)",
           }));
-          setIsHovering(true);
-        } else {
-          el.style.transform = "translate(0, 0)";
-          el.style.transition = "transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)";
-
-          if (cursorInnerRef.current) {
-            animate(cursorInnerRef.current, { scale: 1 }, { duration: 0.3, ease: [0.34, 1.56, 0.64, 1] });
-          }
+        }
+      } else {
+        lastMagneticTarget = null;
+        if (lastHoverState) {
+          lastHoverState = false;
+          setIsHovering(false);
           setCursorStyle((prev) => ({
             ...prev,
             borderColor: "rgba(0, 245, 212, 0.5)",
             backgroundColor: "rgba(0, 245, 212, 0.1)",
           }));
-          setIsHovering(false);
         }
-      });
+      }
     };
 
     window.addEventListener("mousemove", handleMagneticMove);
@@ -159,10 +157,10 @@ export function MagneticCursor({
       document.removeEventListener("mouseleave", handleMouseLeave);
       window.removeEventListener("mousemove", handleMagneticMove);
 
-      magneticElementsRef.current.forEach((el) => {
-        el.style.transform = "";
-        el.style.transition = "";
-      });
+      if (lastMagneticTarget) {
+        lastMagneticTarget.style.transform = "";
+        lastMagneticTarget.style.transition = "";
+      }
 
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current);

@@ -8,11 +8,26 @@ import { navItems } from "@/data/content";
 export function Navigation() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>("");
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 50);
+
+      const sectionIds = navItems.map((item) => item.href.replace("#", ""));
+      let current = "";
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= 160 && rect.bottom >= 160) {
+            current = `#${id}`;
+            break;
+          }
+        }
+      }
+      setActiveSection(current);
     };
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
@@ -47,33 +62,29 @@ export function Navigation() {
 
         {/* Desktop Nav */}
         <div className="hidden md:flex items-center gap-8">
-          {navItems.map((link) => (
-            <Link
-              key={link.label}
-              href={link.href}
-              className="relative font-body text-sm font-medium transition-colors"
-              style={{
-                color: "#A8A8B3",
-                textDecoration: "none",
-                padding: "0.25rem 0",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.color = "#00F5D4";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.color = "#A8A8B3";
-              }}
-            >
-              {link.label}
-              <motion.span
-                className="absolute bottom-0 left-0 h-0.5"
-                style={{ backgroundColor: "#00F5D4", width: "0%" }}
-                initial={{ width: "0%" }}
-                whileHover={{ width: "100%" }}
-                transition={{ duration: 0.3, ease: [0.34, 1.56, 0.64, 1] }}
-              />
-            </Link>
-          ))}
+          {navItems.map((link) => {
+            const isActive = activeSection === link.href;
+            return (
+              <Link
+                key={link.label}
+                href={link.href}
+                className="group relative font-body text-sm font-medium transition-colors"
+                style={{
+                  color: isActive ? "#00F5D4" : "#A8A8B3",
+                  textDecoration: "none",
+                  padding: "0.25rem 0",
+                }}
+              >
+                <span className="transition-colors group-hover:text-[#00F5D4]">{link.label}</span>
+                <span
+                  className={`absolute bottom-0 left-0 h-0.5 transition-all duration-300 ${
+                    isActive ? "w-full" : "w-0 group-hover:w-full"
+                  }`}
+                  style={{ backgroundColor: "#00F5D4" }}
+                />
+              </Link>
+            );
+          })}
         </div>
 
         {/* Mobile Menu Button */}

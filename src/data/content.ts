@@ -8,18 +8,19 @@ export const siteConfig = {
   name: "Sumeet Dhangare",
   title: "AI/ML & Backend Engineer",
   tagline: "Final-year CS student turning ML models into real, shippable products.",
-  email: "sumeeetdhangare38@gmail.com",
+  email: "sumeetdhangare38@gmail.com",
   location: "Chhatrapati Sambhajinagar, Maharashtra",
   links: {
     github: "https://github.com/Sumeetd04",
     linkedin: "https://linkedin.com/in/sumeet_dhangare",
-    email: "mailto:sumeeetdhangare38@gmail.com",
+    email: "mailto:sumeetdhangare38@gmail.com",
   },
   ogImage: "/images/og-image.png",
   favicon: "/favicon.ico",
 };
 
 export const navItems = [
+  { label: "About", href: "#about" },
   { label: "Work", href: "#projects" },
   { label: "Skills", href: "#skills" },
   { label: "Experience", href: "#timeline" },
@@ -428,13 +429,13 @@ export const contactData = {
   headline: "Let's build something together.",
   subtext: "Looking for a Trainee Software Engineer role where I can keep building, learning, and collaborating with distributed teams. Open to remote and on-site.",
   cta: {
-    primary: { label: "Email Me", href: "mailto:sumeeetdhangare38@gmail.com" },
+    primary: { label: "Email Me", href: "mailto:sumeetdhangare38@gmail.com" },
     secondary: { label: "View Resume", href: "/resume.pdf" }, // TODO: Add resume PDF
   },
   social: [
     { name: "GitHub", href: "https://github.com/Sumeetd04", icon: "github" },
     { name: "LinkedIn", href: "https://linkedin.com/in/sumeet_dhangare", icon: "linkedin" },
-    { name: "Email", href: "mailto:sumeeetdhangare38@gmail.com", icon: "mail" },
+    { name: "Email", href: "mailto:sumeetdhangare38@gmail.com", icon: "mail" },
   ],
   formFields: [
     { name: "name", label: "Name", type: "text", required: true },

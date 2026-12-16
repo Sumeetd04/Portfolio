@@ -16,9 +16,20 @@ export function Preloader({ onComplete, name = NAME }: PreloaderProps) {
   const [showContent, setShowContent] = useState(false);
   const [progress, setProgress] = useState(0);
 
+  const finishPreloader = useCallback(() => {
+    try {
+      sessionStorage.setItem("portfolio_preloader_seen", "1");
+    } catch {
+      // ignore storage errors
+    }
+    setIsLoaded(true);
+    onComplete();
+  }, [onComplete]);
+
   const startAnimation = useCallback(() => {
-    const duration = 2000;
+    const duration = 750;
     const startTime = performance.now();
+    let frameId = 0;
 
     const animateProgress = (currentTime: number) => {
       const elapsed = currentTime - startTime;
@@ -26,26 +37,45 @@ export function Preloader({ onComplete, name = NAME }: PreloaderProps) {
       setProgress(progressValue);
 
       if (progressValue < 1) {
-        requestAnimationFrame(animateProgress);
+        frameId = requestAnimationFrame(animateProgress);
       } else {
         setShowContent(true);
         setTimeout(() => {
-          setIsLoaded(true);
-          onComplete();
-        }, 800);
+          finishPreloader();
+        }, 450);
       }
     };
 
-    requestAnimationFrame(animateProgress);
-  }, [onComplete]);
+    frameId = requestAnimationFrame(animateProgress);
+    return () => cancelAnimationFrame(frameId);
+  }, [finishPreloader]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      startAnimation();
-    }, 100);
+    try {
+      if (sessionStorage.getItem("portfolio_preloader_seen") === "1") {
+        finishPreloader();
+        return;
+      }
+    } catch {
+      // ignore storage errors
+    }
 
-    return () => clearTimeout(timer);
-  }, [startAnimation]);
+    let cleanupAnim: (() => void) | undefined;
+    const timer = setTimeout(() => {
+      cleanupAnim = startAnimation();
+    }, 50);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") finishPreloader();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      clearTimeout(timer);
+      cleanupAnim?.();
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [startAnimation, finishPreloader]);
 
   const customEase = [0.34, 1.56, 0.64, 1] as const;
 const customEaseExit = [0.4, 0, 0.2, 1] as const;
@@ -272,6 +302,19 @@ const progressVariants = {
             to { transform: rotate(360deg); }
           }
         `}</style>
+        <button
+          type="button"
+          onClick={finishPreloader}
+          className="absolute bottom-6 right-6 px-3 py-1.5 rounded-full font-mono text-xs transition-colors"
+          style={{
+            color: "#A8A8B3",
+            backgroundColor: "rgba(255, 255, 255, 0.05)",
+            border: "1px solid rgba(255, 255, 255, 0.1)",
+            cursor: "pointer",
+          }}
+        >
+          Skip
+        </button>
       </motion.div>
     </AnimatePresence>
   );

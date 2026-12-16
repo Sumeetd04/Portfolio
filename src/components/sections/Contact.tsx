@@ -37,7 +37,9 @@ function Marquee({ text, speed = 30, direction = "left", paused = false }: {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const duration = (contentWidth + width) / speed;
+  const safeContentWidth = Math.max(1, contentWidth);
+  const repeatCount = Math.max(2, Math.ceil(width / safeContentWidth) + 2);
+  const duration = Math.max(8, (safeContentWidth + width) / speed);
 
   return (
     <div
@@ -58,7 +60,7 @@ function Marquee({ text, speed = 30, direction = "left", paused = false }: {
           animationDirection: direction === "right" ? "reverse" : "normal",
         }}
       >
-        {Array.from({ length: Math.ceil(width / contentWidth) + 2 }).map((_, i) => (
+        {Array.from({ length: repeatCount }).map((_, i) => (
           <span key={i} className="font-display font-bold whitespace-nowrap" style={{ color: "#00F5D4", fontSize: "clamp(2rem, 5vw, 4rem)" }}>
             {text}
           </span>
@@ -429,10 +431,21 @@ function ContactForm() {
 
 export default function Contact() {
   const sectionRef = useRef<HTMLElement>(null);
+  const [copiedEmail, setCopiedEmail] = useState(false);
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ["start end", "start 0.2"],
   });
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(emailValue);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 2000);
+    } catch (err) {
+      console.error("Failed to copy:", err);
+    }
+  };
 
   const contentProgress = useTransform(scrollYProgress, [0.1, 0.4], [0, 1]);
   const formProgress = useTransform(scrollYProgress, [0.3, 0.7], [0, 1]);
@@ -451,7 +464,7 @@ export default function Contact() {
       style={{ backgroundColor: "#0A0A0F", minHeight: "100vh" }}
     >
       {/* Marquee at top */}
-      <div className="absolute top-0 left-0 right-0 -z-10 pointer-events-none">
+      <div className="absolute top-2 left-0 right-0 z-0 opacity-[0.06] pointer-events-none">
         <Marquee text="GET IN TOUCH  •  HIRE ME  •  LET'S BUILD  •  GET IN TOUCH  •  HIRE ME  •  LET'S BUILD  •  " speed={25} />
       </div>
 
@@ -504,21 +517,28 @@ export default function Contact() {
                 { label: "GitHub", value: githubValue.replace("https://github.com/", ""), icon: "github", action: "link", href: githubValue },
                 { label: "LinkedIn", value: linkedinValue.replace("https://linkedin.com/in/", ""), icon: "linkedin", action: "link", href: linkedinValue },
               ].map((item) => (
-                <div
+                <button
+                  type="button"
                   key={item.label}
-                  className="flex items-center gap-4 p-4 rounded-2xl transition-all cursor-pointer group"
+                  className="w-full text-left flex items-center gap-4 p-4 rounded-2xl transition-all cursor-pointer group"
                   style={{
-                    backgroundColor: "rgba(255, 255, 255, 0.02)",
-                    border: "1px solid rgba(255, 255, 255, 0.04)",
+                    backgroundColor: item.action === "copy" && copiedEmail ? "rgba(0, 245, 212, 0.08)" : "rgba(255, 255, 255, 0.02)",
+                    border: item.action === "copy" && copiedEmail ? "1px solid rgba(0, 245, 212, 0.5)" : "1px solid rgba(255, 255, 255, 0.04)",
                   }}
-                  onClick={() => item.action === "link" && item.href && window.open(item.href, "_blank")}
+                  onClick={() => {
+                    if (item.action === "copy") {
+                      handleCopyEmail();
+                    } else if (item.action === "link" && item.href) {
+                      window.open(item.href, "_blank", "noopener,noreferrer");
+                    }
+                  }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.borderColor = "rgba(0, 245, 212, 0.3)";
                     e.currentTarget.style.backgroundColor = "rgba(0, 245, 212, 0.03)";
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.04)";
-                    e.currentTarget.style.backgroundColor = "rgba(255, 255, 255, 0.02)";
+                    e.currentTarget.style.borderColor = item.action === "copy" && copiedEmail ? "rgba(0, 245, 212, 0.5)" : "rgba(255, 255, 255, 0.04)";
+                    e.currentTarget.style.backgroundColor = item.action === "copy" && copiedEmail ? "rgba(0, 245, 212, 0.08)" : "rgba(255, 255, 255, 0.02)";
                   }}
                 >
                   <div
@@ -542,21 +562,16 @@ export default function Contact() {
                       </svg>
                     )}
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="font-mono text-xs tracking-wider" style={{ color: "#666677" }}>{item.label}</div>
-                    <div className="font-body text-sm font-medium truncate" style={{ color: "#F5F5F7", maxWidth: "200px" }}>{item.value}</div>
+                    <div className="font-body text-sm font-medium truncate" style={{ color: "#F5F5F7", maxWidth: "240px" }}>{item.value}</div>
                   </div>
                   {item.action === "copy" && (
-                    <motion.div
-                      className="ml-auto font-mono text-xs"
-                      style={{ color: "#00F5D4", opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: 0.2 }}
-                    >
-                      Click to copy
-                    </motion.div>
+                    <span className="ml-auto font-mono text-xs shrink-0" style={{ color: "#00F5D4" }}>
+                      {copiedEmail ? "Copied!" : "Click to copy"}
+                    </span>
                   )}
-                </div>
+                </button>
               ))}
             </motion.div>
 
@@ -602,6 +617,17 @@ export default function Contact() {
           </motion.div>
         </div>
       </div>
+
+      {/* Footer */}
+      <footer
+        className="container relative z-10 mt-24 pt-8 pb-10 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-xs"
+        style={{ borderTop: "1px solid rgba(255, 255, 255, 0.06)", color: "#707080" }}
+      >
+        <span>© {new Date().getFullYear()} Sumeet Dhangare · Built with Next.js &amp; Three.js</span>
+        <a href="#home" className="hover:underline" style={{ color: "#00F5D4" }}>
+          Back to top ↑
+        </a>
+      </footer>
 
       {/* Background glow */}
       <div

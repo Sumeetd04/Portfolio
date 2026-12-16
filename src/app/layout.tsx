@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, JetBrains_Mono, DM_Sans } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -23,7 +25,12 @@ const dmSans = DM_Sans({
   weight: ["400", "500", "600", "700"],
 });
 
+const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "https://portfolio-livid-seven-oef94j647n.vercel.app";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: "Sumeet Dhangare | Trainee Software Engineer · AI/ML Engineer",
     template: "%s | Sumeet Dhangare",
@@ -60,16 +67,16 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://sumeetdhangare.dev",
+    url: siteUrl,
     siteName: "Sumeet Dhangare",
     title: "Sumeet Dhangare | Trainee Software Engineer · AI/ML Engineer",
     description:
       "Final-year Computer Science student (B.Tech 2027) specializing in AI/ML Engineering and full-stack development.",
     images: [
       {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
+        url: "/profile-photo.jpg",
+        width: 1024,
+        height: 1280,
         alt: "Sumeet Dhangare - Portfolio",
       },
     ],
@@ -79,11 +86,8 @@ export const metadata: Metadata = {
     title: "Sumeet Dhangare | Trainee Software Engineer · AI/ML Engineer",
     description:
       "Final-year Computer Science student (B.Tech 2027) specializing in AI/ML Engineering and full-stack development.",
-    images: ["/og-image.png"],
+    images: ["/profile-photo.jpg"],
     creator: "@sumeetd04",
-  },
-  verification: {
-    google: "google-site-verification-code",
   },
 };
 
@@ -111,6 +115,8 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col">
         {children}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

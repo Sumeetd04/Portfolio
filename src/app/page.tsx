@@ -10,7 +10,7 @@ import { PageTransition } from "@/components/ui/PageTransition";
 import { KonamiEasterEgg } from "@/components/ui/KonamiEasterEgg";
 
 export default function Home() {
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [, setIsLoaded] = useState(false);
 
   return (
     <Providers>
@@ -18,14 +18,10 @@ export default function Home() {
         <PageTransition>
           <MagneticCursor enabled={true}>
             <Preloader onComplete={() => setIsLoaded(true)} />
-            {isLoaded && (
-              <>
-                <Navigation />
-                <main className="relative" style={{ backgroundColor: "#0A0A0F", minHeight: "100vh" }}>
-                  <Sections />
-                </main>
-              </>
-            )}
+            <Navigation />
+            <main className="relative" style={{ backgroundColor: "#0A0A0F", minHeight: "100vh" }}>
+              <Sections />
+            </main>
             <KonamiEasterEgg />
           </MagneticCursor>
         </PageTransition>
